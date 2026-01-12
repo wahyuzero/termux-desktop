@@ -92,7 +92,7 @@ _minimal_pkgs=(
     termux-x11-nightly
     xorg-xrdb xorg-font-util xorg-xdpyinfo
     # Window manager
-    openbox polybar rofi
+    openbox polybar rofi tint2
     # Basic utilities
     dbus feh picom
     # GTK theming
@@ -101,6 +101,8 @@ _minimal_pkgs=(
     xfce4-terminal pcmanfm
     # Audio
     pulseaudio
+    # Remote desktop
+    x11vnc
 )
 
 # STANDARD (~2GB) - Ready to use desktop
@@ -346,94 +348,41 @@ setup_config() {
 setup_x11() {
     echo -e "${RED}\n[*] Setting up Termux:X11...${RESET}"
     
-    # Create launcher script
-    local launcher="$HOME/.local/bin/startdesktop"
     mkdir -p "$HOME/.local/bin"
     
-    cat > "$launcher" <<- 'EOF'
-		#!/data/data/com.termux/files/usr/bin/bash
-		
-		# Termux Desktop - X11 Launcher
-		# Uses Termux:X11 for native display
-		
-		export DISPLAY=:0
-		export PULSE_SERVER=127.0.0.1
-		
-		# Colors
-		RED="\033[31m"
-		GREEN="\033[32m"
-		CYAN="\033[36m"
-		RESET="\033[0m"
-		
-		echo -e "${CYAN}╔════════════════════════════════════════╗${RESET}"
-		echo -e "${CYAN}║     Termux Desktop - X11 Edition       ║${RESET}"
-		echo -e "${CYAN}╚════════════════════════════════════════╝${RESET}"
-		
-		# Check if Termux:X11 is available
-		if ! command -v termux-x11 &> /dev/null; then
-		    echo -e "${RED}[!] termux-x11 not found!${RESET}"
-		    echo -e "${RED}[!] Please install termux-x11-nightly from x11-repo${RESET}"
-		    exit 1
-		fi
-		
-		# Start Termux:X11 server
-		echo -e "${GREEN}[*] Starting Termux:X11...${RESET}"
-		termux-x11 :0 &
-		sleep 2
-		
-		# Start window manager
-		echo -e "${GREEN}[*] Launching Openbox desktop...${RESET}"
-		
-		# Launch compositor if available
-		if command -v picom &> /dev/null; then
-		    picom --config ~/.config/picom/picom.conf -b 2>/dev/null &
-		elif command -v xcompmgr &> /dev/null; then
-		    xcompmgr -c -C -t-5 -l-5 -r4.2 -o.55 &
-		fi
-		
-		# Set wallpaper
-		if [[ -f "$HOME/.fehbg" ]]; then
-		    bash "$HOME/.fehbg" &
-		fi
-		
-		# Start polybar
-		if command -v polybar &> /dev/null; then
-		    polybar -q -r main 2>/dev/null &
-		fi
-		
-		# Start openbox session
-		openbox-session
-		
-		echo -e "${CYAN}[*] Desktop session ended.${RESET}"
-	EOF
-    
-    chmod +x "$launcher"
-    
-    # Create stop script
-    cat > "$HOME/.local/bin/stopdesktop" <<- 'EOF'
-		#!/data/data/com.termux/files/usr/bin/bash
-		# Stop Termux Desktop
-		
-		echo "[*] Stopping desktop session..."
-		pkill -f openbox
-		pkill -f polybar
-		pkill -f picom
-		pkill -f xcompmgr
-		pkill -f termux-x11
-		echo "[*] Desktop stopped."
-	EOF
-    
-    chmod +x "$HOME/.local/bin/stopdesktop"
+    # Set executable permissions for all scripts in .local/bin
+    # (files are already copied by setup_config)
+    chmod +x "$HOME/.local/bin/"* 2>/dev/null
     
     # Add to PATH
     if ! grep -q ".local/bin" "$HOME/.zshrc" 2>/dev/null; then
         echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
     fi
+    if ! grep -q ".local/bin" "$HOME/.bashrc" 2>/dev/null; then
+        echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+    fi
     if ! grep -q ".local/bin" "${PREFIX}/etc/profile" 2>/dev/null; then
         echo "export PATH=\$HOME/.local/bin:\$PATH" >> "${PREFIX}/etc/profile"
     fi
     
-    echo -e "${GREEN}[✓] Launcher scripts created${RESET}"
+    # Add PulseAudio autostart to shell profiles
+    local pa_cmd='pgrep pulseaudio >/dev/null || pulseaudio --start --exit-idle-time=-1 2>/dev/null'
+    if ! grep -q "pulseaudio --start" "$HOME/.zshrc" 2>/dev/null; then
+        echo "" >> "$HOME/.zshrc"
+        echo "# Auto-start PulseAudio" >> "$HOME/.zshrc"
+        echo "$pa_cmd" >> "$HOME/.zshrc"
+    fi
+    if ! grep -q "pulseaudio --start" "$HOME/.bashrc" 2>/dev/null; then
+        echo "" >> "$HOME/.bashrc"
+        echo "# Auto-start PulseAudio" >> "$HOME/.bashrc"
+        echo "$pa_cmd" >> "$HOME/.bashrc"
+    fi
+    
+    echo -e "${GREEN}[✓] Desktop environment configured${RESET}"
+    echo -e "${CYAN}[i] Available commands:${RESET}"
+    echo -e "${CYAN}    startdesktop  - Start X11 desktop${RESET}"
+    echo -e "${CYAN}    startremote   - Start VNC for remote access${RESET}"
+    echo -e "${CYAN}    stopremote    - Stop VNC server${RESET}"
 }
 
 #------------------------------------------------------
@@ -619,8 +568,10 @@ uninstall_desktop() {
         .fehbg .icons .mpd .ncmpcpp .fonts
         .gtkrc-2.0 .themes Desktop
         .config/openbox .config/polybar .config/rofi
-        .config/picom .config/geany
+        .config/picom .config/geany .config/tint2
+        .config/gtk-2.0 .config/gtk-3.0
         .local/bin/startdesktop .local/bin/stopdesktop
+        .local/bin/startremote .local/bin/stopremote
         .local/bin/startdesktop-proot
     )
     
