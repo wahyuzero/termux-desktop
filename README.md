@@ -278,6 +278,11 @@ optimization:
    - Settings → Additional Settings → Developer Options → Turn off "MIUI
      Optimization"
 
+5. **Increase Phantom Process Limit** (via ADB on PC)
+   ```bash
+   adb shell device_config put activity_manager max_phantom_processes 2147483647
+   ```
+
 ### No Audio
 
 Make sure PulseAudio is running:
