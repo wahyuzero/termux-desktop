@@ -1,0 +1,34 @@
+## Restore Wallpaper
+sh $HOME/.fehbg &
+
+## Start Compositing Manager (only if --comp flag was used)
+if [ -n "$TERMUX_USE_COMPOSITOR" ]; then
+    if command -v picom &> /dev/null; then
+        picom --config ~/.config/picom/picom.conf -b &
+    elif command -v xcompmgr &> /dev/null; then
+        xcompmgr -c -C -t-5 -l-5 -r4.2 -o.55 &
+    fi
+fi
+sleep 1
+
+## Launch Polybar
+if command -v polybar &> /dev/null; then
+    sh ~/.config/polybar/launch.sh &
+fi
+
+## Start Music Player Daemon (optional)
+if command -v mpd &> /dev/null; then
+    mpd &
+fi
+
+## File Manager Daemon
+if command -v pcmanfm &> /dev/null; then
+    pcmanfm -d &
+elif command -v thunar &> /dev/null; then
+    thunar --daemon &
+fi
+
+## Tint2 Taskbar (shows running apps at bottom)
+if command -v tint2 &> /dev/null; then
+    tint2 &
+fi

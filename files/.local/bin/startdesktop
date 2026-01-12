@@ -1,0 +1,92 @@
+#!/data/data/com.termux/files/usr/bin/bash
+
+# Termux Desktop - X11 Launcher
+# Uses Termux:X11 for native display with PulseAudio for audio
+#
+# Usage:
+#   startdesktop          - Normal start (no compositor, smoother)
+#   startdesktop --comp   - Start with compositor (shadows/transparency)
+
+export DISPLAY=:0
+# Use default PulseAudio UNIX socket (don't set PULSE_SERVER)
+unset PULSE_SERVER
+
+# Parse arguments - Default: NO compositor (smoother on mobile)
+USE_COMPOSITOR=false
+if [[ "$1" == "--comp" || "$1" == "--compositor" ]]; then
+    USE_COMPOSITOR=true
+fi
+
+# Colors
+RED="\e[31m"
+GREEN="\e[32m"
+CYAN="\e[36m"
+YELLOW="\e[33m"
+RESET="\e[0m"
+
+printf "${CYAN}╔════════════════════════════════════════╗${RESET}\n"
+printf "${CYAN}║     Termux Desktop - X11 Edition       ║${RESET}\n"
+printf "${CYAN}╚════════════════════════════════════════╝${RESET}\n"
+
+# Check if Termux:X11 is available
+if [ ! -x "$(command -v termux-x11)" ]; then
+    printf "${RED}[!] termux-x11 not found!${RESET}\n"
+    printf "${RED}[!] Please install: pkg install termux-x11-nightly${RESET}\n"
+    exit 1
+fi
+
+# Cleanup old sessions (but keep PulseAudio running)
+printf "${YELLOW}[*] Cleaning up...${RESET}\n"
+pkill -9 picom 2>/dev/null
+pkill -9 xcompmgr 2>/dev/null
+pkill -f termux-x11 2>/dev/null
+pkill -f openbox 2>/dev/null
+pkill -f polybar 2>/dev/null
+sleep 1
+
+# Ensure PulseAudio is running
+if pactl info >/dev/null 2>&1; then
+    printf "${GREEN}[✓] PulseAudio running${RESET}\n"
+else
+    printf "${YELLOW}[*] Starting PulseAudio...${RESET}\n"
+    rm -rf ~/.config/pulse/*-runtime 2>/dev/null
+    pulseaudio --start --exit-idle-time=-1 2>/dev/null
+    sleep 3
+    if pactl info >/dev/null 2>&1; then
+        printf "${GREEN}[✓] PulseAudio ready${RESET}\n"
+    else
+        printf "${YELLOW}[!] PulseAudio may have issues${RESET}\n"
+    fi
+fi
+
+# Start Termux:X11 server
+printf "${GREEN}[*] Starting Termux:X11...${RESET}\n"
+termux-x11 :0 >/dev/null 2>&1 &
+
+# Wait for X11 to be ready
+for i in $(seq 1 10); do
+    if xdpyinfo -display :0 >/dev/null 2>&1; then
+        printf "${GREEN}[✓] X11 ready!${RESET}\n"
+        break
+    fi
+    printf "${YELLOW}[*] Waiting X11... ($i/10)${RESET}\n"
+    sleep 1
+    if [ $i -eq 10 ]; then
+        printf "${RED}[!] X11 server not responding.${RESET}\n"
+        printf "${RED}[!] Please open Termux:X11 app first!${RESET}\n"
+        exit 1
+    fi
+done
+
+# Set compositor flag for autostart
+if [ "$USE_COMPOSITOR" = true ]; then
+    printf "${GREEN}[*] Compositor enabled (--comp)${RESET}\n"
+    export TERMUX_USE_COMPOSITOR=1
+else
+    unset TERMUX_USE_COMPOSITOR
+fi
+
+printf "${GREEN}[*] Launching desktop...${RESET}\n"
+
+# Start openbox session
+exec openbox-session

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Remote Desktop
+Comment=Start VNC screen sharing
+Exec=xfce4-terminal -e 'bash -c "startremote; read -p Press_Enter_to_close"'
+Icon=preferences-desktop-remote-desktop
+Terminal=false
+Type=Application
+Categories=Network;RemoteAccess;

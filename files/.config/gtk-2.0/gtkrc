@@ -1,0 +1,6 @@
+gtk-enable-animations=0
+gtk-cursor-blink=0
+gtk-menu-popup-delay=0
+gtk-menu-popdown-delay=0
+gtk-timeout-initial=200
+gtk-timeout-repeat=20

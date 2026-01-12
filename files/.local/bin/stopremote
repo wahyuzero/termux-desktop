@@ -1,0 +1,10 @@
+#!/data/data/com.termux/files/usr/bin/bash
+
+# Stop Remote Desktop Sharing (x11vnc)
+
+if pgrep x11vnc >/dev/null; then
+    pkill x11vnc
+    echo "[✓] VNC server stopped"
+else
+    echo "[i] VNC server was not running"
+fi

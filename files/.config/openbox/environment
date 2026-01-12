@@ -1,0 +1,3 @@
+# Environment variables for Openbox session
+# PulseAudio uses default UNIX socket (no need to set PULSE_SERVER)
+export DISPLAY=:0

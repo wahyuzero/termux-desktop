@@ -1,0 +1,62 @@
+#!/data/data/com.termux/files/usr/bin/bash
+
+# Start Remote Desktop Sharing (x11vnc)
+# Shares the current Termux:X11 display (:0) for remote access
+
+export DISPLAY=:0
+
+RED="\e[31m"
+GREEN="\e[32m"
+CYAN="\e[36m"
+YELLOW="\e[33m"
+RESET="\e[0m"
+
+# Check if x11vnc is installed
+if ! command -v x11vnc &> /dev/null; then
+    printf "${RED}[!] x11vnc not found!${RESET}\n"
+    printf "${RED}[!] Install: pkg install x11vnc${RESET}\n"
+    exit 1
+fi
+
+# Check if X11 display is available
+if ! xdpyinfo -display :0 >/dev/null 2>&1; then
+    printf "${RED}[!] X11 display :0 not available${RESET}\n"
+    printf "${RED}[!] Run 'startdesktop' first${RESET}\n"
+    exit 1
+fi
+
+pkill x11vnc 2>/dev/null
+
+printf "${CYAN}╔════════════════════════════════════════╗${RESET}\n"
+printf "${CYAN}║      Termux Remote Desktop (VNC)       ║${RESET}\n"
+printf "${CYAN}╚════════════════════════════════════════╝${RESET}\n"
+
+# Start VNC
+x11vnc -display :0 -forever -shared -bg -rfbport 5900 -nopw 2>/dev/null
+
+if pgrep x11vnc >/dev/null; then
+    printf "${GREEN}[✓] VNC server running on port 5900${RESET}\n\n"
+    printf "${CYAN}[i] Connect using these addresses:${RESET}\n"
+    
+    # Simple IP detection that works in Termux
+    ifconfig 2>/dev/null | grep "inet " | awk '{print $2}' | while read IP; do
+        if [ "$IP" != "127.0.0.1" ]; then
+            printf "    ${GREEN}→ ${IP}:5900${RESET}\n"
+        fi
+    done
+    
+    # Show Tailscale IP if available
+    if command -v tailscale &> /dev/null; then
+        TS_IP=$(tailscale ip -4 2>/dev/null)
+        if [ -n "$TS_IP" ]; then
+            printf "    ${GREEN}→ ${TS_IP}:5900 (Tailscale)${RESET}\n"
+        fi
+    fi
+    
+    echo ""
+    printf "${CYAN}[i] Use any VNC client (RealVNC, TigerVNC, bVNC)${RESET}\n"
+    printf "${YELLOW}[!] Stop with: stopremote${RESET}\n"
+else
+    printf "${RED}[!] Failed to start VNC server${RESET}\n"
+    exit 1
+fi
