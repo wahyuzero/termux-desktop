@@ -1,7 +1,7 @@
 # Termux Desktop
 
 <p align="center">
-  <img src="previews/preview.png" alt="Termux Desktop Preview" width="600"/>
+  <img src="https://raw.githubusercontent.com/wahyuzero/termux-desktop/refs/heads/main/previews/demo.png" alt="Termux Desktop Preview" width="600"/>
 </p>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)

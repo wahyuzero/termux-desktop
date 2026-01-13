@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - **Switched from VNC to Termux:X11** - Native X11 display for better
   performance
-- **Added proot-distro support** - Full Debian desktop via `--proot` option
+- **Added proot-distro support** - Debian desktop via `--proot` option
 - **Modernized for Android 12+** - Tested on Android 12, 13, 14, and 15
 
 ### ✨ New Features
